@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Application Tracker</title>
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>Job Application Tracker</h1>
+    <p>Keep every application in one place and move it along as things change.</p>
+  </header>
+
+  <main>
+    <section class="add-panel" aria-labelledby="add-heading">
+      <h2 id="add-heading">Add an application</h2>
+      <form id="application-form" class="app-form">
+        <div class="field">
+          <label for="company">Company</label>
+          <input type="text" id="company" name="company" required>
+        </div>
+        <div class="field">
+          <label for="role">Role</label>
+          <input type="text" id="role" name="role" required>
+        </div>
+        <div class="field">
+          <label for="link">Job posting link</label>
+          <input type="url" id="link" name="link" placeholder="https://">
+        </div>
+        <div class="field">
+          <label for="date">Date applied</label>
+          <input type="date" id="date" name="date" required>
+        </div>
+        <div class="field field-wide">
+          <label for="notes">Notes</label>
+          <textarea id="notes" name="notes" rows="3"></textarea>
+        </div>
+        <button type="submit" class="btn">Add application</button>
+      </form>
+    </section>
+
+    <section class="board" aria-label="Application board">
+      <div class="column column-applied">
+        <h2>Applied <span class="count">0</span></h2>
+        <div class="card-list" id="list-applied">
+          <p class="empty">No applications yet. Add one above.</p>
+        </div>
+      </div>
+
+      <div class="column column-interview">
+        <h2>Interview <span class="count">0</span></h2>
+        <div class="card-list" id="list-interview">
+          <p class="empty">Nothing scheduled.</p>
+        </div>
+      </div>
+
+      <div class="column column-offer">
+        <h2>Offer <span class="count">0</span></h2>
+        <div class="card-list" id="list-offer">
+          <p class="empty">No offers yet.</p>
+        </div>
+      </div>
+
+      <div class="column column-rejected">
+        <h2>Rejected <span class="count">0</span></h2>
+        <div class="card-list" id="list-rejected">
+          <p class="empty">Nothing here.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
