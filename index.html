@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Job Application Tracker</title>
-  <link rel="stylesheet" href="css/variables.css">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="variables.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="site-header">
@@ -16,7 +16,7 @@
   <main>
     <section class="add-panel" aria-labelledby="add-heading">
       <h2 id="add-heading">Add an application</h2>
-      <form id="application-form" class="app-form">
+      <form id="application-form" class="app-form" novalidate>
         <div class="field">
           <label for="company">Company</label>
           <input type="text" id="company" name="company" required>
@@ -37,6 +37,7 @@
           <label for="notes">Notes</label>
           <textarea id="notes" name="notes" rows="3"></textarea>
         </div>
+        <p id="form-error" class="form-error" role="alert" hidden></p>
         <button type="submit" class="btn">Add application</button>
       </form>
     </section>
@@ -44,32 +45,26 @@
     <section class="board" aria-label="Application board">
       <div class="column column-applied">
         <h2>Applied <span class="count">0</span></h2>
-        <div class="card-list" id="list-applied">
-          <p class="empty">No applications yet. Add one above.</p>
-        </div>
+        <div class="card-list" id="list-applied"></div>
       </div>
 
       <div class="column column-interview">
         <h2>Interview <span class="count">0</span></h2>
-        <div class="card-list" id="list-interview">
-          <p class="empty">Nothing scheduled.</p>
-        </div>
+        <div class="card-list" id="list-interview"></div>
       </div>
 
       <div class="column column-offer">
         <h2>Offer <span class="count">0</span></h2>
-        <div class="card-list" id="list-offer">
-          <p class="empty">No offers yet.</p>
-        </div>
+        <div class="card-list" id="list-offer"></div>
       </div>
 
       <div class="column column-rejected">
         <h2>Rejected <span class="count">0</span></h2>
-        <div class="card-list" id="list-rejected">
-          <p class="empty">Nothing here.</p>
-        </div>
+        <div class="card-list" id="list-rejected"></div>
       </div>
     </section>
   </main>
+
+  <script src="script.js"></script>
 </body>
 </html>
