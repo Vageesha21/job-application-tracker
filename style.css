@@ -46,7 +46,7 @@ main {
 
 label { font-size: 0.875rem; font-weight: 600; }
 
-input, textarea {
+input, textarea, select {
   font: inherit;
   padding: var(--space-sm) 0.75rem;
   border: 1px solid var(--color-border);
@@ -61,20 +61,41 @@ textarea { resize: vertical; }
   outline-offset: 2px;
 }
 
+.form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--space-sm);
+}
+
+/* Buttons */
 .btn {
   font: inherit;
   font-weight: 600;
   padding: var(--space-sm) var(--space-lg);
-  border: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius);
   background: var(--color-primary);
   color: #fff;
   cursor: pointer;
-  justify-self: start;
 }
 .btn:hover { background: var(--color-primary-hover); }
 
-/* Validation */
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+.btn-secondary:hover { background: var(--color-bg); }
+
+.btn-danger { background: var(--color-rejected); }
+.btn-danger:hover { background: var(--color-rejected); filter: brightness(0.9); }
+
+.btn-small {
+  padding: var(--space-xs) var(--space-md);
+  font-size: 0.8125rem;
+}
+
+/* Validation and notices */
 .form-error {
   grid-column: 1 / -1;
   color: var(--color-rejected);
@@ -84,6 +105,14 @@ textarea { resize: vertical; }
 input.invalid,
 textarea.invalid {
   border-color: var(--color-rejected);
+}
+
+.notice {
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-interview);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-size: 0.875rem;
 }
 
 /* Board */
@@ -137,8 +166,8 @@ textarea.invalid {
   display: grid;
   gap: var(--space-xs);
 }
-.card h3 { font-size: 1rem; }
-.card-role { font-weight: 600; }
+.card h3 { font-size: 1rem; overflow-wrap: anywhere; }
+.card-role { font-weight: 600; overflow-wrap: anywhere; }
 .card-meta { font-size: 0.8125rem; color: var(--color-text-muted); }
 .card-link { font-size: 0.875rem; color: var(--color-primary); }
 .card-notes {
@@ -146,6 +175,22 @@ textarea.invalid {
   color: var(--color-text-muted);
   margin-top: var(--space-xs);
   overflow-wrap: anywhere;
+}
+
+.card.is-editing {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+.card.is-confirming { border-color: var(--color-rejected); }
+
+.card-actions {
+  display: flex;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+.confirm-text {
+  font-weight: 600;
+  margin-top: var(--space-sm);
 }
 
 /* Responsive */

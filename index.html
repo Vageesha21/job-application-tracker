@@ -14,8 +14,8 @@
   </header>
 
   <main>
-    <section class="add-panel" aria-labelledby="add-heading">
-      <h2 id="add-heading">Add an application</h2>
+    <section class="add-panel" aria-labelledby="form-heading">
+      <h2 id="form-heading">Add an application</h2>
       <form id="application-form" class="app-form" novalidate>
         <div class="field">
           <label for="company">Company</label>
@@ -33,16 +33,30 @@
           <label for="date">Date applied</label>
           <input type="date" id="date" name="date" required>
         </div>
+        <div class="field">
+          <label for="status">Status</label>
+          <select id="status" name="status">
+            <option value="applied">Applied</option>
+            <option value="interview">Interview</option>
+            <option value="offer">Offer</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
         <div class="field field-wide">
           <label for="notes">Notes</label>
           <textarea id="notes" name="notes" rows="3"></textarea>
         </div>
         <p id="form-error" class="form-error" role="alert" hidden></p>
-        <button type="submit" class="btn">Add application</button>
+        <div class="form-actions">
+          <button type="submit" class="btn" id="submit-btn">Add application</button>
+          <button type="button" class="btn btn-secondary" id="cancel-edit" hidden>Cancel</button>
+        </div>
       </form>
     </section>
 
-    <section class="board" aria-label="Application board">
+    <p id="storage-notice" class="notice" role="status" hidden></p>
+
+    <section class="board" id="board" aria-label="Application board">
       <div class="column column-applied">
         <h2>Applied <span class="count">0</span></h2>
         <div class="card-list" id="list-applied"></div>
