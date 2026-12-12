@@ -10,6 +10,18 @@ body {
 
 h1, h2, h3, p { margin: 0; }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .site-header {
   padding: var(--space-xl) var(--space-lg) var(--space-lg);
   max-width: 72rem;
@@ -137,6 +149,14 @@ textarea.invalid {
 .column-offer     { --accent: var(--color-offer); }
 .column-rejected  { --accent: var(--color-rejected); }
 
+/* Highlight a column while a card is dragged over it */
+.column.drag-over {
+  background: var(--color-bg);
+  border-color: var(--accent);
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+
 .column h2 {
   font-size: 1rem;
   display: flex;
@@ -166,6 +186,10 @@ textarea.invalid {
   display: grid;
   gap: var(--space-xs);
 }
+.card[draggable="true"] { cursor: grab; }
+.card[draggable="true"]:active { cursor: grabbing; }
+.card.is-dragging { opacity: 0.45; }
+
 .card h3 { font-size: 1rem; overflow-wrap: anywhere; }
 .card-role { font-weight: 600; overflow-wrap: anywhere; }
 .card-meta { font-size: 0.8125rem; color: var(--color-text-muted); }
@@ -182,6 +206,25 @@ textarea.invalid {
   box-shadow: 0 0 0 2px var(--color-primary);
 }
 .card.is-confirming { border-color: var(--color-rejected); }
+
+/* "Move to" dropdown on each card */
+.card-move {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+.card-move label {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+.card-move select {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: 0.8125rem;
+}
 
 .card-actions {
   display: flex;

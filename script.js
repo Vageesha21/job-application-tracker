@@ -1,6 +1,13 @@
 const STORAGE_KEY = "job-application-tracker:v1";
 const STATUSES = ["applied", "interview", "offer", "rejected"];
 
+const STATUS_LABELS = {
+  applied: "Applied",
+  interview: "Interview",
+  offer: "Offer",
+  rejected: "Rejected",
+};
+
 const EMPTY_MESSAGES = {
   applied: "No applications yet. Add one above.",
   interview: "Nothing scheduled.",
@@ -12,6 +19,7 @@ const EMPTY_MESSAGES = {
 let applications = [];
 let editingId = null;          // id of the card being edited, or null
 let confirmingDeleteId = null; // id of the card asking "Delete?", or null
+let draggedId = null;          // id of the card currently being dragged, or null
 
 // Page elements
 const form = document.getElementById("application-form");
@@ -27,6 +35,18 @@ const cancelEditBtn = document.getElementById("cancel-edit");
 const errorBox = document.getElementById("form-error");
 const storageNotice = document.getElementById("storage-notice");
 const board = document.getElementById("board");
+
+// Hidden live region so screen readers hear when a card moves
+const liveRegion = document.createElement("p");
+liveRegion.className = "visually-hidden";
+liveRegion.setAttribute("role", "status");
+liveRegion.setAttribute("aria-live", "polite");
+document.body.append(liveRegion);
+
+// Tag each column with its status so drop handlers know where a card landed
+STATUSES.forEach((status) => {
+  document.getElementById("list-" + status).closest(".column").dataset.status = status;
+});
 
 /* ---------- Helpers ---------- */
 
@@ -47,6 +67,10 @@ function formatDate(dateString) {
     month: "short",
     year: "numeric",
   });
+}
+
+function announce(message) {
+  liveRegion.textContent = message;
 }
 
 /* ---------- Storage ---------- */
@@ -121,10 +145,40 @@ function createButton(label, action, className, ariaLabel) {
   return button;
 }
 
+function createMoveControl(app) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "card-move";
+
+  const selectId = "move-" + app.id;
+
+  const label = document.createElement("label");
+  label.htmlFor = selectId;
+  label.textContent = "Move to";
+
+  const select = document.createElement("select");
+  select.id = selectId;
+  select.dataset.action = "move";
+  select.setAttribute("aria-label", "Move " + app.company + " to another stage");
+
+  STATUSES.forEach((status) => {
+    const option = document.createElement("option");
+    option.value = status;
+    option.textContent = STATUS_LABELS[status];
+    option.selected = status === app.status;
+    select.append(option);
+  });
+
+  wrapper.append(label, select);
+  return wrapper;
+}
+
 function createCard(app) {
   const card = document.createElement("article");
   card.className = "card";
   card.dataset.id = app.id;
+
+  // Cards can be dragged unless they're asking "Delete this application?"
+  card.draggable = app.id !== confirmingDeleteId;
 
   if (app.id === editingId) card.classList.add("is-editing");
   if (app.id === confirmingDeleteId) card.classList.add("is-confirming");
@@ -149,6 +203,7 @@ function createCard(app) {
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.className = "card-link";
+    link.draggable = false;
     card.append(link);
   }
 
@@ -174,6 +229,8 @@ function createCard(app) {
 
     card.append(question, actions);
   } else {
+    card.append(createMoveControl(app));
+
     const actions = document.createElement("div");
     actions.className = "card-actions";
     actions.append(
@@ -208,11 +265,32 @@ function render() {
   });
 }
 
-function focusInCard(id, action) {
-  const button = board.querySelector(
-    '.card[data-id="' + id + '"] [data-action="' + action + '"]'
-  );
-  if (button) button.focus();
+function focusInCard(id, selector) {
+  const element = board.querySelector('.card[data-id="' + id + '"] ' + selector);
+  if (element) element.focus();
+}
+
+/* ---------- Moving cards (used by drag and drop AND the dropdown) ---------- */
+
+function moveApplication(id, newStatus) {
+  const app = applications.find((item) => item.id === id);
+  if (!app || !STATUSES.includes(newStatus) || app.status === newStatus) {
+    return false;
+  }
+
+  app.status = newStatus;
+
+  // Put the card at the end of the array so it lands at the bottom of its new column
+  applications = applications.filter((item) => item.id !== id);
+  applications.push(app);
+
+  // If this card is open in the edit form, keep the form's status in sync
+  if (editingId === id) statusInput.value = newStatus;
+
+  saveApplications();
+  render();
+  announce("Moved " + app.company + " to " + STATUS_LABELS[newStatus] + ".");
+  return true;
 }
 
 /* ---------- Form helpers ---------- */
@@ -335,11 +413,11 @@ function handleBoardClick(event) {
   } else if (action === "delete") {
     confirmingDeleteId = id;
     render();
-    focusInCard(id, "cancel-delete");
+    focusInCard(id, '[data-action="cancel-delete"]');
   } else if (action === "cancel-delete") {
     confirmingDeleteId = null;
     render();
-    focusInCard(id, "delete");
+    focusInCard(id, '[data-action="delete"]');
   } else if (action === "confirm-delete") {
     applications = applications.filter((item) => item.id !== id);
     confirmingDeleteId = null;
@@ -349,14 +427,88 @@ function handleBoardClick(event) {
   }
 }
 
+// "Move to" dropdown (fallback for phones and keyboard users)
+function handleBoardChange(event) {
+  const select = event.target.closest('select[data-action="move"]');
+  if (!select) return;
+
+  const card = select.closest(".card");
+  if (!card) return;
+
+  const id = card.dataset.id;
+  if (moveApplication(id, select.value)) {
+    // render() rebuilt the card, so put focus back on its dropdown
+    focusInCard(id, 'select[data-action="move"]');
+  }
+}
+
 function handleCancelEdit() {
   resetFormToAddMode();
   render();
 }
 
+/* ---------- Drag and drop ---------- */
+
+function clearDragState() {
+  draggedId = null;
+  board.querySelectorAll(".is-dragging").forEach((el) => el.classList.remove("is-dragging"));
+  board.querySelectorAll(".drag-over").forEach((el) => el.classList.remove("drag-over"));
+}
+
+function handleDragStart(event) {
+  const card = event.target.closest && event.target.closest(".card");
+  if (!card) return;
+
+  draggedId = card.dataset.id;
+  event.dataTransfer.effectAllowed = "move";
+  // Firefox needs data to be set or the drag won't start
+  event.dataTransfer.setData("text/plain", draggedId);
+
+  // Only add a class here. Re-rendering now would remove the card and cancel the drag.
+  card.classList.add("is-dragging");
+}
+
+function handleDragOver(event) {
+  if (!draggedId) return; // ignore drags that didn't start from a card
+
+  const column = event.target.closest(".column");
+  if (!column) return;
+
+  event.preventDefault(); // this is what allows a drop here
+  event.dataTransfer.dropEffect = "move";
+  column.classList.add("drag-over");
+}
+
+function handleDragLeave(event) {
+  const column = event.target.closest(".column");
+  if (column && !column.contains(event.relatedTarget)) {
+    column.classList.remove("drag-over");
+  }
+}
+
+function handleDrop(event) {
+  if (!draggedId) return;
+
+  const column = event.target.closest(".column");
+  if (!column) return;
+
+  event.preventDefault();
+
+  const id = draggedId;
+  clearDragState(); // do this first: render() will remove the dragged card from the page
+  moveApplication(id, column.dataset.status);
+}
+
+board.addEventListener("click", handleBoardClick);
+board.addEventListener("change", handleBoardChange);
+board.addEventListener("dragstart", handleDragStart);
+board.addEventListener("dragover", handleDragOver);
+board.addEventListener("dragleave", handleDragLeave);
+board.addEventListener("drop", handleDrop);
+board.addEventListener("dragend", clearDragState); // drag cancelled or dropped outside a column
+
 form.addEventListener("submit", handleSubmit);
 form.addEventListener("input", clearError);
-board.addEventListener("click", handleBoardClick);
 cancelEditBtn.addEventListener("click", handleCancelEdit);
 
 /* ---------- Start ---------- */
