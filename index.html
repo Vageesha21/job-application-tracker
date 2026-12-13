@@ -14,6 +14,33 @@
   </header>
 
   <main>
+    <section class="stats" aria-labelledby="stats-heading">
+      <h2 id="stats-heading" class="visually-hidden">Statistics</h2>
+      <dl class="stats-grid">
+        <div class="stat">
+          <dt>Total applications</dt>
+          <dd id="stat-total">0</dd>
+        </div>
+        <div class="stat">
+          <dt>Interviews</dt>
+          <dd id="stat-interviews">0</dd>
+        </div>
+        <div class="stat">
+          <dt>Response rate</dt>
+          <dd id="stat-response">—</dd>
+        </div>
+        <div class="stat">
+          <dt>Applied this week</dt>
+          <dd id="stat-week">0</dd>
+        </div>
+      </dl>
+      <p class="stats-note">
+        Response rate is the share of applications that moved past Applied.
+        Interviews counts cards currently in the Interview column.
+        This week means the last 7 days. Stats always cover all applications, even when filters are on.
+      </p>
+    </section>
+
     <section class="add-panel" aria-labelledby="form-heading">
       <h2 id="form-heading">Add an application</h2>
       <form id="application-form" class="app-form" novalidate>
@@ -52,6 +79,36 @@
           <button type="button" class="btn btn-secondary" id="cancel-edit" hidden>Cancel</button>
         </div>
       </form>
+    </section>
+
+    <section class="filters" aria-label="Search and filter applications">
+      <div class="field filter-search">
+        <label for="search">Search</label>
+        <input type="search" id="search" placeholder="Company or role" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="filter-status">Status</label>
+        <select id="filter-status">
+          <option value="all">All statuses</option>
+          <option value="applied">Applied</option>
+          <option value="interview">Interview</option>
+          <option value="offer">Offer</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="filter-date">Date applied</label>
+        <select id="filter-date">
+          <option value="all">Any time</option>
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+      </div>
+      <div class="filters-footer">
+        <p id="result-count" class="result-count" role="status"></p>
+        <button type="button" class="btn btn-secondary btn-small" id="clear-filters" hidden>Clear filters</button>
+      </div>
     </section>
 
     <p id="storage-notice" class="notice" role="status" hidden></p>

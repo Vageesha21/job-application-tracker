@@ -15,11 +15,16 @@ const EMPTY_MESSAGES = {
   rejected: "Nothing here.",
 };
 
+const NO_MATCH_MESSAGE = "No matches for these filters.";
+
 // Single source of truth: the board is always rebuilt from this array.
 let applications = [];
 let editingId = null;          // id of the card being edited, or null
 let confirmingDeleteId = null; // id of the card asking "Delete?", or null
 let draggedId = null;          // id of the card currently being dragged, or null
+
+// Current search and filter settings (always read from the controls on the page)
+const filters = { search: "", status: "all", date: "all" };
 
 // Page elements
 const form = document.getElementById("application-form");
@@ -35,6 +40,17 @@ const cancelEditBtn = document.getElementById("cancel-edit");
 const errorBox = document.getElementById("form-error");
 const storageNotice = document.getElementById("storage-notice");
 const board = document.getElementById("board");
+
+const searchInput = document.getElementById("search");
+const statusFilter = document.getElementById("filter-status");
+const dateFilter = document.getElementById("filter-date");
+const clearFiltersBtn = document.getElementById("clear-filters");
+const resultCount = document.getElementById("result-count");
+
+const statTotal = document.getElementById("stat-total");
+const statInterviews = document.getElementById("stat-interviews");
+const statResponse = document.getElementById("stat-response");
+const statWeek = document.getElementById("stat-week");
 
 // Hidden live region so screen readers hear when a card moves
 const liveRegion = document.createElement("p");
@@ -54,9 +70,22 @@ function createId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
+// Builds YYYY-MM-DD from a Date, using the user's local time zone
+function toDateString(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return year + "-" + month + "-" + day;
+}
+
 function todayString() {
-  // YYYY-MM-DD in the user's local time zone
-  return new Date().toLocaleDateString("en-CA");
+  return toDateString(new Date());
+}
+
+function daysAgoString(days) {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return toDateString(date);
 }
 
 function formatDate(dateString) {
@@ -131,6 +160,96 @@ function saveApplications() {
     );
     return false;
   }
+}
+
+/* ---------- Search and filters ---------- */
+
+function readFilters() {
+  filters.search = searchInput.value;
+  filters.status = statusFilter.value;
+  filters.date = dateFilter.value;
+}
+
+function filtersActive() {
+  return (
+    filters.search.trim() !== "" ||
+    filters.status !== "all" ||
+    filters.date !== "all"
+  );
+}
+
+function matchesFilters(app) {
+  const query = filters.search.trim().toLowerCase();
+  if (
+    query &&
+    !app.company.toLowerCase().includes(query) &&
+    !app.role.toLowerCase().includes(query)
+  ) {
+    return false;
+  }
+
+  if (filters.status !== "all" && app.status !== filters.status) {
+    return false;
+  }
+
+  if (filters.date !== "all") {
+    const days = Number(filters.date);
+    // "Last 7 days" means today and the 6 days before it
+    if (app.date < daysAgoString(days - 1) || app.date > todayString()) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function handleFilterChange() {
+  readFilters();
+  render();
+}
+
+function handleClearFilters() {
+  searchInput.value = "";
+  statusFilter.value = "all";
+  dateFilter.value = "all";
+  readFilters();
+  render();
+  searchInput.focus();
+}
+
+function renderResultCount(visibleCount) {
+  const total = applications.length;
+  const noun = total === 1 ? "application" : "applications";
+
+  if (total === 0) {
+    resultCount.textContent = "";
+  } else if (filtersActive()) {
+    resultCount.textContent = "Showing " + visibleCount + " of " + total + " " + noun;
+  } else {
+    resultCount.textContent = total + " " + noun;
+  }
+
+  clearFiltersBtn.hidden = !filtersActive();
+}
+
+/* ---------- Stats ---------- */
+
+// Stats always cover ALL applications, not just the ones passing the filters.
+function renderStats() {
+  const total = applications.length;
+  const interviews = applications.filter((app) => app.status === "interview").length;
+  const responded = applications.filter((app) => app.status !== "applied").length;
+
+  const weekStart = daysAgoString(6); // today and the 6 days before it
+  const today = todayString();
+  const thisWeek = applications.filter(
+    (app) => app.date >= weekStart && app.date <= today
+  ).length;
+
+  statTotal.textContent = total;
+  statInterviews.textContent = interviews;
+  statResponse.textContent = total ? Math.round((responded / total) * 100) + "%" : "—";
+  statWeek.textContent = thisWeek;
 }
 
 /* ---------- Rendering ---------- */
@@ -243,19 +362,26 @@ function createCard(app) {
   return card;
 }
 
-// Rebuilds the whole board from the `applications` array.
-// Call this after every change to the data.
+// Rebuilds the whole page from the `applications` array and the current filters.
+// Call this after every change to the data or the filters.
 function render() {
+  const visible = applications.filter(matchesFilters);
+
   STATUSES.forEach((status) => {
     const list = document.getElementById("list-" + status);
-    const items = applications.filter((app) => app.status === status);
+    const items = visible.filter((app) => app.status === status);
 
     list.replaceChildren();
 
     if (items.length === 0) {
       const empty = document.createElement("p");
       empty.className = "empty";
-      empty.textContent = EMPTY_MESSAGES[status];
+
+      // If this column has applications but the filters hide them all, say so
+      const hiddenByFilters =
+        filtersActive() && applications.some((app) => app.status === status);
+      empty.textContent = hiddenByFilters ? NO_MATCH_MESSAGE : EMPTY_MESSAGES[status];
+
       list.append(empty);
     } else {
       items.forEach((app) => list.append(createCard(app)));
@@ -263,6 +389,9 @@ function render() {
 
     list.closest(".column").querySelector(".count").textContent = items.length;
   });
+
+  renderResultCount(visible.length);
+  renderStats();
 }
 
 function focusInCard(id, selector) {
@@ -438,6 +567,7 @@ function handleBoardChange(event) {
   const id = card.dataset.id;
   if (moveApplication(id, select.value)) {
     // render() rebuilt the card, so put focus back on its dropdown
+    // (if the filters now hide the card, there is nothing to focus)
     focusInCard(id, 'select[data-action="move"]');
   }
 }
@@ -511,8 +641,14 @@ form.addEventListener("submit", handleSubmit);
 form.addEventListener("input", clearError);
 cancelEditBtn.addEventListener("click", handleCancelEdit);
 
+searchInput.addEventListener("input", handleFilterChange);
+statusFilter.addEventListener("change", handleFilterChange);
+dateFilter.addEventListener("change", handleFilterChange);
+clearFiltersBtn.addEventListener("click", handleClearFilters);
+
 /* ---------- Start ---------- */
 
 applications = loadApplications();
-dateInput.value = todayString();
-render();
+resetFormToAddMode(); // also clears values some browsers restore after a refresh
+readFilters();
+render();git add .
