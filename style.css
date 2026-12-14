@@ -24,13 +24,40 @@ h1, h2, h3, p, dl, dt, dd { margin: 0; }
   border: 0;
 }
 
+/* Skip link: appears when you press Tab on a fresh page */
+.skip-link {
+  position: absolute;
+  left: var(--space-md);
+  top: -4rem;
+  z-index: 10;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+  border-radius: var(--radius);
+}
+.skip-link:focus { top: var(--space-sm); }
+
+main:focus { outline: none; }
+
 .site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
   padding: var(--space-xl) var(--space-lg) var(--space-lg);
   max-width: 72rem;
   margin: 0 auto;
 }
 .site-header h1 { font-size: 2rem; line-height: 1.2; }
 .site-header p { color: var(--color-text-muted); margin-top: var(--space-sm); }
+
+.theme-toggle { flex-shrink: 0; }
+.theme-toggle[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
 
 main {
   max-width: 72rem;
@@ -104,7 +131,7 @@ input[type="search"] {
 textarea { resize: vertical; }
 
 :focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 3px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -122,7 +149,7 @@ textarea { resize: vertical; }
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-on-primary);
   cursor: pointer;
 }
 .btn:hover { background: var(--color-primary-hover); }
@@ -134,7 +161,10 @@ textarea { resize: vertical; }
 }
 .btn-secondary:hover { background: var(--color-bg); }
 
-.btn-danger { background: var(--color-rejected); }
+.btn-danger {
+  background: var(--color-rejected);
+  color: var(--color-on-accent);
+}
 .btn-danger:hover { background: var(--color-rejected); filter: brightness(0.9); }
 
 .btn-small {
@@ -202,6 +232,7 @@ textarea.invalid {
   border-radius: var(--radius);
   padding: var(--space-md);
   min-height: 16rem;
+  min-width: 0; /* lets long words wrap instead of stretching the grid */
 }
 .column-applied   { --accent: var(--color-applied); }
 .column-interview { --accent: var(--color-interview); }
@@ -229,12 +260,21 @@ textarea.invalid {
   padding: 0 var(--space-sm);
   text-align: center;
   border-radius: 999px;
-  color: #fff;
+  color: var(--color-on-accent);
   background: var(--accent);
 }
 
 .card-list { display: grid; gap: var(--space-sm); }
-.empty { font-size: 0.875rem; color: var(--color-text-muted); }
+
+/* Empty states */
+.empty {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  padding: var(--space-md);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+  text-align: center;
+}
 
 /* Cards */
 .card {
@@ -295,14 +335,61 @@ textarea.invalid {
   margin-top: var(--space-sm);
 }
 
-/* Responsive */
+/* Touch screens: bigger tap targets */
+@media (pointer: coarse) {
+  .btn,
+  select,
+  input:not([type="checkbox"]):not([type="radio"]) {
+    min-height: var(--tap-size);
+  }
+}
+
+/* Tablet: two columns */
 @media (max-width: 62rem) {
   .board { grid-template-columns: repeat(2, 1fr); }
   .filters { grid-template-columns: 1fr 1fr; }
   .filter-search { grid-column: 1 / -1; }
 }
+
+/* Phone: everything stacks in one column */
 @media (max-width: 36rem) {
+  .site-header {
+    flex-wrap: wrap;
+    padding: var(--space-lg) var(--space-md) var(--space-md);
+  }
+  .site-header h1 { font-size: 1.5rem; }
+
+  main { padding-left: var(--space-md); padding-right: var(--space-md); }
+
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .stat dd { font-size: 1.5rem; }
+
+  .add-panel { padding: var(--space-md); }
+  .app-form { grid-template-columns: 1fr; }
+
+  /* 16px inputs stop iPhones from zooming in when a field is focused */
+  input, textarea, select { font-size: 1rem; }
+
+  .form-actions .btn { flex: 1; }
+
+  .filters {
+    grid-template-columns: 1fr;
+    padding: var(--space-md);
+  }
+  .filters-footer { flex-wrap: wrap; }
+
   .board { grid-template-columns: 1fr; }
-  .filters { grid-template-columns: 1fr; }
-  .site-header, main { padding-left: var(--space-md); padding-right: var(--space-md); }
+  .column { min-height: 0; }
+
+  .card-actions .btn { flex: 1; }
+  .card-move select { font-size: 1rem; }
+}
+
+/* Respect "reduce motion" settings */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

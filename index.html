@@ -3,17 +3,44 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Job Application Tracker</title>
+
+  <!-- Sets the theme before the page paints, so there is no flash -->
+  <script>
+    (function () {
+      var theme = "light";
+      try {
+        var saved = localStorage.getItem("job-application-tracker:theme");
+        if (saved === "light" || saved === "dark") {
+          theme = saved;
+        } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          theme = "dark";
+        }
+      } catch (error) {
+        if (window.matchMedia("(prefers-color-scheme: dark)").matches) theme = "dark";
+      }
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+
   <link rel="stylesheet" href="variables.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to applications</a>
+
   <header class="site-header">
-    <h1>Job Application Tracker</h1>
-    <p>Keep every application in one place and move it along as things change.</p>
+    <div class="site-header-text">
+      <h1>Job Application Tracker</h1>
+      <p>Keep every application in one place and move it along as things change.</p>
+    </div>
+    <button type="button" class="btn btn-secondary btn-small theme-toggle" id="theme-toggle" aria-pressed="false">
+      Dark mode
+    </button>
   </header>
 
-  <main>
+  <main id="main" tabindex="-1">
     <section class="stats" aria-labelledby="stats-heading">
       <h2 id="stats-heading" class="visually-hidden">Statistics</h2>
       <dl class="stats-grid">
@@ -113,27 +140,27 @@
 
     <p id="storage-notice" class="notice" role="status" hidden></p>
 
-    <section class="board" id="board" aria-label="Application board">
-      <div class="column column-applied">
-        <h2>Applied <span class="count">0</span></h2>
+    <div class="board" id="board">
+      <section class="column column-applied" aria-labelledby="heading-applied">
+        <h2 id="heading-applied">Applied <span class="count">0</span></h2>
         <div class="card-list" id="list-applied"></div>
-      </div>
+      </section>
 
-      <div class="column column-interview">
-        <h2>Interview <span class="count">0</span></h2>
+      <section class="column column-interview" aria-labelledby="heading-interview">
+        <h2 id="heading-interview">Interview <span class="count">0</span></h2>
         <div class="card-list" id="list-interview"></div>
-      </div>
+      </section>
 
-      <div class="column column-offer">
-        <h2>Offer <span class="count">0</span></h2>
+      <section class="column column-offer" aria-labelledby="heading-offer">
+        <h2 id="heading-offer">Offer <span class="count">0</span></h2>
         <div class="card-list" id="list-offer"></div>
-      </div>
+      </section>
 
-      <div class="column column-rejected">
-        <h2>Rejected <span class="count">0</span></h2>
+      <section class="column column-rejected" aria-labelledby="heading-rejected">
+        <h2 id="heading-rejected">Rejected <span class="count">0</span></h2>
         <div class="card-list" id="list-rejected"></div>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 
   <script src="script.js"></script>

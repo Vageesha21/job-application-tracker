@@ -1,5 +1,7 @@
 :root {
-  /* Colors */
+  color-scheme: light;
+
+  /* Colors (light theme) */
   --color-bg: #f2f4f7;
   --color-surface: #ffffff;
   --color-text: #1b2430;
@@ -7,12 +9,14 @@
   --color-border: #d8dde5;
   --color-primary: #2f4ea2;
   --color-primary-hover: #243b7d;
+  --color-on-primary: #ffffff;
 
   /* Status colors (one per column) */
   --color-applied: #2f6fde;
-  --color-interview: #c98a0b;
-  --color-offer: #1f8a5b;
+  --color-interview: #9a6400;
+  --color-offer: #1a7a50;
   --color-rejected: #b4495a;
+  --color-on-accent: #ffffff; /* text on top of a status color */
 
   /* Spacing */
   --space-xs: 0.25rem;
@@ -24,4 +28,24 @@
   /* Shape and type */
   --radius: 6px;
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --tap-size: 2.75rem; /* minimum touch target, 44px */
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #12161c;
+  --color-surface: #1b212a;
+  --color-text: #e6e9ee;
+  --color-text-muted: #a3adbb;
+  --color-border: #333c49;
+  --color-primary: #8fa8f0;
+  --color-primary-hover: #a9bcf5;
+  --color-on-primary: #101521;
+
+  --color-applied: #6ea0ff;
+  --color-interview: #e0a82e;
+  --color-offer: #4fc08d;
+  --color-rejected: #e57a8a;
+  --color-on-accent: #0f1318;
 }

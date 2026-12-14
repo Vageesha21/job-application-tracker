@@ -1,4 +1,5 @@
 const STORAGE_KEY = "job-application-tracker:v1";
+const THEME_KEY = "job-application-tracker:theme";
 const STATUSES = ["applied", "interview", "offer", "rejected"];
 
 const STATUS_LABELS = {
@@ -8,6 +9,7 @@ const STATUS_LABELS = {
   rejected: "Rejected",
 };
 
+// Shown when there are no applications at all
 const EMPTY_MESSAGES = {
   applied: "No applications yet. Add one above.",
   interview: "Nothing scheduled.",
@@ -51,6 +53,8 @@ const statTotal = document.getElementById("stat-total");
 const statInterviews = document.getElementById("stat-interviews");
 const statResponse = document.getElementById("stat-response");
 const statWeek = document.getElementById("stat-week");
+
+const themeToggle = document.getElementById("theme-toggle");
 
 // Hidden live region so screen readers hear when a card moves
 const liveRegion = document.createElement("p");
@@ -100,6 +104,35 @@ function formatDate(dateString) {
 
 function announce(message) {
   liveRegion.textContent = message;
+}
+
+function scrollBehavior() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
+/* ---------- Theme (light / dark) ---------- */
+
+function getTheme() {
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+}
+
+function setTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  themeToggle.setAttribute("aria-pressed", String(theme === "dark"));
+}
+
+function saveTheme(theme) {
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch (error) {
+    console.error("Could not save theme:", error);
+  }
+}
+
+function handleThemeToggle() {
+  const next = getTheme() === "dark" ? "light" : "dark";
+  setTheme(next);
+  saveTheme(next);
 }
 
 /* ---------- Storage ---------- */
@@ -362,6 +395,16 @@ function createCard(app) {
   return card;
 }
 
+// Picks the right empty-state text for a column
+function emptyMessage(status) {
+  const hiddenByFilters =
+    filtersActive() && applications.some((app) => app.status === status);
+
+  if (hiddenByFilters) return NO_MATCH_MESSAGE;
+  if (applications.length === 0) return EMPTY_MESSAGES[status];
+  return "Nothing in " + STATUS_LABELS[status] + " yet. Drag a card here or use Move to.";
+}
+
 // Rebuilds the whole page from the `applications` array and the current filters.
 // Call this after every change to the data or the filters.
 function render() {
@@ -376,12 +419,7 @@ function render() {
     if (items.length === 0) {
       const empty = document.createElement("p");
       empty.className = "empty";
-
-      // If this column has applications but the filters hide them all, say so
-      const hiddenByFilters =
-        filtersActive() && applications.some((app) => app.status === status);
-      empty.textContent = hiddenByFilters ? NO_MATCH_MESSAGE : EMPTY_MESSAGES[status];
-
+      empty.textContent = emptyMessage(status);
       list.append(empty);
     } else {
       items.forEach((app) => list.append(createCard(app)));
@@ -468,7 +506,7 @@ function startEditing(id) {
   clearError();
 
   render();
-  form.scrollIntoView({ behavior: "smooth", block: "start" });
+  form.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   companyInput.focus();
 }
 
@@ -577,6 +615,13 @@ function handleCancelEdit() {
   render();
 }
 
+// Esc cancels an edit in progress
+function handleFormKeydown(event) {
+  if (event.key === "Escape" && editingId) {
+    handleCancelEdit();
+  }
+}
+
 /* ---------- Drag and drop ---------- */
 
 function clearDragState() {
@@ -639,6 +684,7 @@ board.addEventListener("dragend", clearDragState); // drag cancelled or dropped 
 
 form.addEventListener("submit", handleSubmit);
 form.addEventListener("input", clearError);
+form.addEventListener("keydown", handleFormKeydown);
 cancelEditBtn.addEventListener("click", handleCancelEdit);
 
 searchInput.addEventListener("input", handleFilterChange);
@@ -646,9 +692,12 @@ statusFilter.addEventListener("change", handleFilterChange);
 dateFilter.addEventListener("change", handleFilterChange);
 clearFiltersBtn.addEventListener("click", handleClearFilters);
 
+themeToggle.addEventListener("click", handleThemeToggle);
+
 /* ---------- Start ---------- */
 
+setTheme(getTheme()); // the <head> script already chose the theme; this syncs the toggle button
 applications = loadApplications();
 resetFormToAddMode(); // also clears values some browsers restore after a refresh
 readFilters();
-render();git add .
+render();
